@@ -76,6 +76,7 @@ extensions:
 
   # Jaeger Web UI & Query API
   jaeger_query:
+    base_path: "${env:JAEGER_BASE_PATH:-/}"
     storage:
       traces: local_badger
       metrics: prom_backend # Enables the "Monitor" tab in Jaeger UI

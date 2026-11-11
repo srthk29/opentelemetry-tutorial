@@ -142,6 +142,7 @@ extensions:
 
   # Jaeger Web UI & Query API
   jaeger_query:
+    base_path: "${env:JAEGER_BASE_PATH:-/}"
     storage:
       traces: local_badger
       metrics: prom_backend # Enables the "Monitor" tab in Jaeger UI
@@ -288,7 +289,102 @@ By setting `metric_backends` in `jaeger_storage` and pointing `jaeger_query.stor
 
 ---
 
-## ⚖️ 4. Better Alternatives to Jaeger
+## 🌐 4. Running Jaeger Behind a Reverse Proxy (Base Path)
+
+When serving Jaeger behind an API gateway, ingress controller, or reverse proxy (e.g. at `https://example.com/jaeger`), Jaeger must be configured with a **Base Path** so that it prefixes its HTML links, assets (JS/CSS), and internal REST APIs.
+
+### A. Configuration in Jaeger v2 (`jaeger-v2-local.yaml`)
+In Jaeger v2, configure `base_path` under the `jaeger_query` extension:
+
+```yaml
+extensions:
+  jaeger_query:
+    base_path: /jaeger # Or dynamically via: "${env:JAEGER_BASE_PATH:-/jaeger}"
+    storage:
+      traces: local_badger
+    http:
+      endpoint: "0.0.0.0:16686"
+```
+
+You can also pass it dynamically at launch time without modifying the file:
+```bash
+# Option 1: Via Environment Variable
+export JAEGER_BASE_PATH=/jaeger
+./scripts/run-local-jaeger.sh
+
+# Option 2: Via Collector CLI --set Flag
+./bin/jaeger-all-in-one --config=jaeger-v2-local.yaml --set=extensions.jaeger_query.base_path=/jaeger
+```
+
+*(Note for Jaeger v1 legacy deployments: use `--query.base-path=/jaeger` or environment variable `QUERY_BASE_PATH=/jaeger`)*.
+
+---
+
+### B. Reverse Proxy Configuration Examples
+
+> [!IMPORTANT]
+> **Do NOT strip the `/jaeger` prefix in your reverse proxy.**
+> Because Jaeger is configured with `base_path: /jaeger`, its internal router expects requests starting with `/jaeger`. If your proxy strips the path, Jaeger will return `404 Not Found`.
+
+#### 1. Nginx Reverse Proxy
+```nginx
+location /jaeger {
+    # Crucial: NO trailing slash on proxy_pass!
+    # "http://jaeger:16686" preserves /jaeger in the request URL.
+    proxy_pass http://jaeger:16686;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+#### 2. Caddy
+```caddyfile
+example.com {
+    reverse_proxy /jaeger* http://jaeger:16686
+}
+```
+
+#### 3. Traefik (Docker / Kubernetes)
+```yaml
+# Traefik router matching /jaeger prefix (do NOT attach a StripPrefix middleware)
+http:
+  routers:
+    jaeger-router:
+      rule: "Host(`example.com`) && PathPrefix(`/jaeger`)"
+      service: jaeger-service
+  services:
+    jaeger-service:
+      loadBalancer:
+        servers:
+          - url: "http://jaeger:16686"
+```
+
+#### 4. Kubernetes Ingress (Ingress-Nginx)
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jaeger-ingress
+spec:
+  rules:
+    - host: observability.internal
+      http:
+        paths:
+          - path: /jaeger
+            pathType: Prefix
+            backend:
+              service:
+                name: jaeger-query
+                port:
+                  number: 16686
+```
+
+---
+
+## ⚖️ 5. Better Alternatives to Jaeger
 
 While Jaeger v2 is an improvement over v1, several modern alternatives offer distinct advantages in cloud-native production:
 
