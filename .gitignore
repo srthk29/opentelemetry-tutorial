@@ -4,7 +4,11 @@ bin/
 # OS files
 .DS_Store
 
-# Temporary files
-*.tmp
+# Certificates and keys
+certs/
+*.crt
+*.key
+*.csr
+*.srl
 *.log
 *.db

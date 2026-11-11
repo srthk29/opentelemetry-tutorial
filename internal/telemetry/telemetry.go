@@ -2,6 +2,8 @@ package telemetry
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"os"
@@ -17,6 +19,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
+	"google.golang.org/grpc/credentials"
 )
 
 // Config defines telemetry configuration options for the application.
@@ -33,6 +36,14 @@ type Config struct {
 	OTLPEndpoint string
 	// Insecure configures gRPC connection without TLS (useful for local dev).
 	Insecure bool
+	// CACertPath specifies the path to a custom CA certificate (for private or self-signed CAs).
+	CACertPath string
+	// ClientCertPath specifies the path to the client certificate (for mutual TLS / mTLS).
+	ClientCertPath string
+	// ClientKeyPath specifies the path to the client private key (for mutual TLS / mTLS).
+	ClientKeyPath string
+	// ServerNameOverride overrides the expected TLS server name (useful for self-signed SAN verification).
+	ServerNameOverride string
 	// MetricExportInterval defines how frequently metrics are pushed to the collector.
 	MetricExportInterval time.Duration
 }
@@ -54,15 +65,56 @@ func DefaultConfig(serviceName string) Config {
 		env = "development"
 	}
 
+	caCertPath := os.Getenv("OTEL_EXPORTER_OTLP_CERTIFICATE")
+	clientCertPath := os.Getenv("OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE")
+	clientKeyPath := os.Getenv("OTEL_EXPORTER_OTLP_CLIENT_KEY")
+
+	insecure := true
+	if os.Getenv("OTEL_EXPORTER_OTLP_INSECURE") == "false" || os.Getenv("OTEL_INSECURE") == "false" || caCertPath != "" || clientCertPath != "" {
+		insecure = false
+	}
+
 	return Config{
 		ServiceName:          serviceName,
 		ServiceVersion:       "1.0.0",
 		Environment:          env,
 		ExporterType:         exporterType,
 		OTLPEndpoint:         endpoint,
-		Insecure:             true,
+		Insecure:             insecure,
+		CACertPath:           caCertPath,
+		ClientCertPath:       clientCertPath,
+		ClientKeyPath:        clientKeyPath,
+		ServerNameOverride:   os.Getenv("OTEL_EXPORTER_OTLP_SERVER_NAME"),
 		MetricExportInterval: 3 * time.Second, // short interval for interactive tutorial demos
 	}
+}
+
+func buildTLSCredentials(cfg Config) (credentials.TransportCredentials, error) {
+	tlsConfig := &tls.Config{
+		ServerName: cfg.ServerNameOverride,
+	}
+
+	if cfg.CACertPath != "" {
+		caBytes, err := os.ReadFile(cfg.CACertPath)
+		if err != nil {
+			return nil, fmt.Errorf("reading CA cert from %s: %w", cfg.CACertPath, err)
+		}
+		certPool := x509.NewCertPool()
+		if !certPool.AppendCertsFromPEM(caBytes) {
+			return nil, fmt.Errorf("failed to parse CA certificate from %s", cfg.CACertPath)
+		}
+		tlsConfig.RootCAs = certPool
+	}
+
+	if cfg.ClientCertPath != "" && cfg.ClientKeyPath != "" {
+		cert, err := tls.LoadX509KeyPair(cfg.ClientCertPath, cfg.ClientKeyPath)
+		if err != nil {
+			return nil, fmt.Errorf("loading client keypair (%s, %s): %w", cfg.ClientCertPath, cfg.ClientKeyPath, err)
+		}
+		tlsConfig.Certificates = []tls.Certificate{cert}
+	}
+
+	return credentials.NewTLS(tlsConfig), nil
 }
 
 // Setup initializes the OpenTelemetry SDK (TracerProvider, MeterProvider, and Propagators).
@@ -146,6 +198,12 @@ func initTracerProvider(ctx context.Context, cfg Config, res *resource.Resource)
 		}
 		if cfg.Insecure {
 			opts = append(opts, otlptracegrpc.WithInsecure())
+		} else {
+			creds, err := buildTLSCredentials(cfg)
+			if err != nil {
+				return nil, fmt.Errorf("configuring TLS credentials for tracer: %w", err)
+			}
+			opts = append(opts, otlptracegrpc.WithTLSCredentials(creds))
 		}
 
 		spanExporter, err = otlptracegrpc.New(ctx, opts...)
@@ -183,6 +241,12 @@ func initMeterProvider(ctx context.Context, cfg Config, res *resource.Resource) 
 		}
 		if cfg.Insecure {
 			opts = append(opts, otlpmetricgrpc.WithInsecure())
+		} else {
+			creds, err := buildTLSCredentials(cfg)
+			if err != nil {
+				return nil, fmt.Errorf("configuring TLS credentials for meter: %w", err)
+			}
+			opts = append(opts, otlpmetricgrpc.WithTLSCredentials(creds))
 		}
 
 		metricExporter, err = otlpmetricgrpc.New(ctx, opts...)
