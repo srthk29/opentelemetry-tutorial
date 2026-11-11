@@ -219,7 +219,75 @@ func main() {
 
 ---
 
-## 🛠️ 4. Verification and Testing
+## 🌐 4. Enabling TLS for the Jaeger Web UI (:16686)
+
+You can enable TLS for the Jaeger Web UI either **natively in Jaeger** or via **TLS Termination at a Reverse Proxy**.
+
+### Approach A: Native HTTPS in Jaeger v2 (`jaeger-v2-local.yaml`)
+Under the `jaeger_query.http` extension block, add a `tls` section:
+
+```yaml
+extensions:
+  jaeger_query:
+    base_path: "${env:JAEGER_BASE_PATH:-/}"
+    storage:
+      traces: local_badger
+    http:
+      endpoint: "0.0.0.0:16686"
+      tls:
+        cert_file: /etc/jaeger/certs/server.crt
+        key_file: /etc/jaeger/certs/server.key
+        min_version: "1.2" # or "1.3"
+        reload_interval: 5m # Auto-reload rotated certificates without restarting
+
+        # Optional: Require client certificate (mTLS) to access the Web UI
+        # client_ca_file: /etc/jaeger/certs/ca.crt
+```
+Once configured, the browser accesses the UI directly over HTTPS:
+`https://jaeger.internal.mycompany.com:16686` (or `https://...:16686/jaeger` if `base_path` is set).
+
+---
+
+### Approach B: TLS Termination at the Reverse Proxy (Recommended for Production)
+When running behind a reverse proxy (NGINX, Caddy, Traefik, AWS ALB), it is standard practice to terminate TLS at the proxy on port `443`:
+
+```mermaid
+flowchart LR
+    Browser["User Browser"] -->|HTTPS :443 (Let's Encrypt / Public TLS)| Proxy["Reverse Proxy<br/>(NGINX / Caddy / Traefik)"]
+    Proxy -->|HTTP :16686 (Private Network / VPC)| Jaeger["Jaeger Web UI"]
+```
+
+#### Why TLS Termination at the Proxy is Recommended:
+1. **Automated Certificates**: Proxies like Caddy and Traefik automatically manage and renew Let's Encrypt certificates.
+2. **Access Control / Auth**: The Jaeger UI does **not** have built-in user authentication (no login screen). Terminating at the proxy allows you to layer OAuth2-Proxy, Okta, HTTP Basic Auth, or LDAP in front of Jaeger.
+3. **Standard Port**: Users visit `https://example.com/jaeger` on standard port 443 without needing custom firewall openings for `:16686`.
+
+#### NGINX HTTPS Reverse Proxy Example:
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name observability.mycompany.com;
+
+    ssl_certificate /etc/letsencrypt/live/observability.mycompany.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/observability.mycompany.com/privkey.pem;
+
+    # Optional: Basic Auth or OAuth2-Proxy
+    # auth_basic "Restricted Access";
+    # auth_basic_user_file /etc/nginx/.htpasswd;
+
+    location /jaeger {
+        proxy_pass http://localhost:16686; # NO trailing slash!
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+---
+
+## 🛠️ 5. Verification and Testing
 
 ### 1. Test TLS Connection using `grpcurl`
 You can test the Jaeger gRPC receiver from the Go server before launching the Go app:
