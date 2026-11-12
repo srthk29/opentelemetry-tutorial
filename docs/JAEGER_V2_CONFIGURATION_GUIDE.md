@@ -3,10 +3,11 @@
 Starting with version 2.0, **Jaeger has been completely re-architected on top of the OpenTelemetry Collector framework**. Instead of using legacy command-line flags and environment variables from v1, Jaeger v2 uses an **OpenTelemetry Collector-compatible YAML configuration file** passed via `--config`.
 
 This guide covers:
-1. **Persistent Storage** (Badger for embedded local disk, ClickHouse for high-throughput, and OpenSearch for enterprise).
+1. **Persistent Storage** (Badger for embedded disk with auto-purge TTL, ClickHouse for high-throughput, and OpenSearch for enterprise).
 2. **Metrics Collection** (Automatic RED SpanMetrics generation + OTLP application metrics ingestion).
 3. **Prometheus Scraping Endpoints** (`:8888` for internal telemetry, `:8889` for pipeline/RED metrics, and Jaeger UI Monitor tab integration).
-4. **Architectural Evaluation of Better Alternatives** (Grafana Tempo / LGTM Stack, SigNoz, Decoupled OTel Collector, VictoriaMetrics).
+4. **Local vs Production Configurations** ([`jaeger-v2-local.yaml`](file:///Users/sarthak/Documents/code/golang/OpenTelemeteryTutorial/jaeger-v2-local.yaml) vs [`jaeger-v2-production.yaml`](file:///Users/sarthak/Documents/code/golang/OpenTelemeteryTutorial/jaeger-v2-production.yaml)).
+5. **Architectural Evaluation of Better Alternatives** (Grafana Tempo / LGTM Stack, SigNoz, Decoupled OTel Collector, VictoriaMetrics).
 
 ---
 
@@ -207,16 +208,19 @@ exporters:
 ### A. Badger (Embedded Key-Value Store on Local Disk)
 * **Use Case**: Single-node environments, local development, edge devices.
 * **Why**: Zero external server to manage or pay for; data persists across restarts in `keys` and `values` directories.
+* **Production Retention**: In production, configure `ttl.spans: 168h` (7 days) to automatically purge expired spans and prevent disk exhaustion.
 ```yaml
 extensions:
   jaeger_storage:
     backends:
-      local_badger:
+      prod_badger:
         badger:
           ephemeral: false
           directories:
-            keys: ./bin/badger_data/keys
-            values: ./bin/badger_data/values
+            keys: "${env:BADGER_KEYS_DIR:-/var/lib/jaeger/badger/keys}"
+            values: "${env:BADGER_VALUES_DIR:-/var/lib/jaeger/badger/values}"
+          ttl:
+            spans: "${env:BADGER_TTL_SPANS:-168h}" # Auto-purges spans older than 7 days
 ```
 
 ### B. ClickHouse (High-Throughput Columnar Database)
