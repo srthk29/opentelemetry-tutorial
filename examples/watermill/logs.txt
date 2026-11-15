@@ -1,0 +1,503 @@
+[watermill] 2026/11/14 05:17:42.274240 router.go:280: 	level=INFO  msg="Adding handler" handler_name=pipeline_trigger_handler topic=pipeline.events 
+[watermill] 2026/11/14 05:17:42.274511 router.go:414: 	level=INFO  msg="Running router handlers" count=1 
+[watermill] 2026/11/14 05:17:42.274600 router.go:618: 	level=INFO  msg="Starting handler" subscriber_name=pipeline_trigger_handler topic=pipeline.events 
+
+[Service 1 (Publisher)] Initiating pipeline trigger...
+   Root TraceID: 59014c615404d63ccef6990ffec6af44 | Root SpanID: aabccb14b4ba90dc
+
+[Service 2 (Pipelines)] Received Watermill Message!
+   Traceparent Header: 00-59014c615404d63ccef6990ffec6af44-62c21457f7dbe991-01
+   Current Span TraceID: 59014c615404d63ccef6990ffec6af44 | SpanID: 260cabd07e878bd0
+{
+	"Name": "pipeline.events publish",
+	"SpanContext": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "62c21457f7dbe991",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"Parent": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "aabccb14b4ba90dc",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"SpanKind": 4,
+	"StartTime": "2026-11-14T05:17:42.274803+05:30",
+	"EndTime": "2026-11-14T05:17:42.274860851+05:30",
+	"Attributes": [
+		{
+			"Key": "messaging.system",
+			"Value": {
+				"Type": "STRING",
+				"Value": "watermill"
+			}
+		},
+		{
+			"Key": "messaging.destination.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "pipeline.events"
+			}
+		},
+		{
+			"Key": "messaging.operation.type",
+			"Value": {
+				"Type": "STRING",
+				"Value": "publish"
+			}
+		}
+	],
+	"Events": null,
+	"Links": null,
+	"Status": {
+		"Code": "Unset",
+		"Description": ""
+	},
+	"DroppedAttributes": 0,
+	"DroppedEvents": 0,
+	"DroppedLinks": 0,
+	"ChildSpanCount": 0,
+	"Resource": [
+		{
+			"Key": "service.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "unknown_service:main"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.language",
+			"Value": {
+				"Type": "STRING",
+				"Value": "go"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "opentelemetry"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.version",
+			"Value": {
+				"Type": "STRING",
+				"Value": "1.47.0"
+			}
+		}
+	],
+	"InstrumentationScope": {
+		"Name": "watermill-publisher",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	},
+	"InstrumentationLibrary": {
+		"Name": "watermill-publisher",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	}
+}
+   -> Executing [Data Preprocessing] | TraceID: 59014c615404d63ccef6990ffec6af44 | SpanID: ba7b54de07d8b1f5
+{
+	"Name": "service1.start_pipeline_job",
+	"SpanContext": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "aabccb14b4ba90dc",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"Parent": {
+		"TraceID": "00000000000000000000000000000000",
+		"SpanID": "0000000000000000",
+		"TraceFlags": "00",
+		"TraceState": "",
+		"Remote": false
+	},
+	"SpanKind": 1,
+	"StartTime": "2026-11-14T05:17:42.27466+05:30",
+	"EndTime": "2026-11-14T05:17:42.275263643+05:30",
+	"Attributes": null,
+	"Events": null,
+	"Links": null,
+	"Status": {
+		"Code": "Unset",
+		"Description": ""
+	},
+	"DroppedAttributes": 0,
+	"DroppedEvents": 0,
+	"DroppedLinks": 0,
+	"ChildSpanCount": 1,
+	"Resource": [
+		{
+			"Key": "service.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "unknown_service:main"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.language",
+			"Value": {
+				"Type": "STRING",
+				"Value": "go"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "opentelemetry"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.version",
+			"Value": {
+				"Type": "STRING",
+				"Value": "1.47.0"
+			}
+		}
+	],
+	"InstrumentationScope": {
+		"Name": "orchestrator",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	},
+	"InstrumentationLibrary": {
+		"Name": "orchestrator",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	}
+}
+{
+	"Name": "Pipeline Stage: Data Preprocessing",
+	"SpanContext": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "ba7b54de07d8b1f5",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"Parent": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "260cabd07e878bd0",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"SpanKind": 1,
+	"StartTime": "2026-11-14T05:17:42.275253+05:30",
+	"EndTime": "2026-11-14T05:17:42.326369706+05:30",
+	"Attributes": null,
+	"Events": null,
+	"Links": null,
+	"Status": {
+		"Code": "Unset",
+		"Description": ""
+	},
+	"DroppedAttributes": 0,
+	"DroppedEvents": 0,
+	"DroppedLinks": 0,
+	"ChildSpanCount": 0,
+	"Resource": [
+		{
+			"Key": "service.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "unknown_service:main"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.language",
+			"Value": {
+				"Type": "STRING",
+				"Value": "go"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "opentelemetry"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.version",
+			"Value": {
+				"Type": "STRING",
+				"Value": "1.47.0"
+			}
+		}
+	],
+	"InstrumentationScope": {
+		"Name": "pipeline-runner",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	},
+	"InstrumentationLibrary": {
+		"Name": "pipeline-runner",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	}
+}
+   -> Executing [Model Inference] | TraceID: 59014c615404d63ccef6990ffec6af44 | SpanID: 889446b1be9a619f
+{
+	"Name": "Pipeline Stage: Model Inference",
+	"SpanContext": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "889446b1be9a619f",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"Parent": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "260cabd07e878bd0",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"SpanKind": 1,
+	"StartTime": "2026-11-14T05:17:42.326591+05:30",
+	"EndTime": "2026-11-14T05:17:42.377750497+05:30",
+	"Attributes": null,
+	"Events": null,
+	"Links": null,
+	"Status": {
+		"Code": "Unset",
+		"Description": ""
+	},
+	"DroppedAttributes": 0,
+	"DroppedEvents": 0,
+	"DroppedLinks": 0,
+	"ChildSpanCount": 0,
+	"Resource": [
+		{
+			"Key": "service.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "unknown_service:main"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.language",
+			"Value": {
+				"Type": "STRING",
+				"Value": "go"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "opentelemetry"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.version",
+			"Value": {
+				"Type": "STRING",
+				"Value": "1.47.0"
+			}
+		}
+	],
+	"InstrumentationScope": {
+		"Name": "pipeline-runner",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	},
+	"InstrumentationLibrary": {
+		"Name": "pipeline-runner",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	}
+}
+   -> Executing [Result Persistence] | TraceID: 59014c615404d63ccef6990ffec6af44 | SpanID: 29878b9eaf89adfe
+{
+	"Name": "Pipeline Stage: Result Persistence",
+	"SpanContext": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "29878b9eaf89adfe",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"Parent": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "260cabd07e878bd0",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"SpanKind": 1,
+	"StartTime": "2026-11-14T05:17:42.377896+05:30",
+	"EndTime": "2026-11-14T05:17:42.42837804+05:30",
+	"Attributes": null,
+	"Events": null,
+	"Links": null,
+	"Status": {
+		"Code": "Unset",
+		"Description": ""
+	},
+	"DroppedAttributes": 0,
+	"DroppedEvents": 0,
+	"DroppedLinks": 0,
+	"ChildSpanCount": 0,
+	"Resource": [
+		{
+			"Key": "service.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "unknown_service:main"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.language",
+			"Value": {
+				"Type": "STRING",
+				"Value": "go"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "opentelemetry"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.version",
+			"Value": {
+				"Type": "STRING",
+				"Value": "1.47.0"
+			}
+		}
+	],
+	"InstrumentationScope": {
+		"Name": "pipeline-runner",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	},
+	"InstrumentationLibrary": {
+		"Name": "pipeline-runner",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	}
+}
+{
+	"Name": "pipeline.event.process",
+	"SpanContext": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "260cabd07e878bd0",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": false
+	},
+	"Parent": {
+		"TraceID": "59014c615404d63ccef6990ffec6af44",
+		"SpanID": "62c21457f7dbe991",
+		"TraceFlags": "01",
+		"TraceState": "",
+		"Remote": true
+	},
+	"SpanKind": 5,
+	"StartTime": "2026-11-14T05:17:42.275119+05:30",
+	"EndTime": "2026-11-14T05:17:42.428621395+05:30",
+	"Attributes": [
+		{
+			"Key": "messaging.system",
+			"Value": {
+				"Type": "STRING",
+				"Value": "watermill"
+			}
+		},
+		{
+			"Key": "messaging.operation.type",
+			"Value": {
+				"Type": "STRING",
+				"Value": "process"
+			}
+		},
+		{
+			"Key": "messaging.message.id",
+			"Value": {
+				"Type": "STRING",
+				"Value": "b2f5300e-ddde-42fe-b33e-0ce3d97c5427"
+			}
+		}
+	],
+	"Events": null,
+	"Links": null,
+	"Status": {
+		"Code": "Unset",
+		"Description": ""
+	},
+	"DroppedAttributes": 0,
+	"DroppedEvents": 0,
+	"DroppedLinks": 0,
+	"ChildSpanCount": 3,
+	"Resource": [
+		{
+			"Key": "service.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "unknown_service:main"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.language",
+			"Value": {
+				"Type": "STRING",
+				"Value": "go"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.name",
+			"Value": {
+				"Type": "STRING",
+				"Value": "opentelemetry"
+			}
+		},
+		{
+			"Key": "telemetry.sdk.version",
+			"Value": {
+				"Type": "STRING",
+				"Value": "1.47.0"
+			}
+		}
+	],
+	"InstrumentationScope": {
+		"Name": "orchestrator",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	},
+	"InstrumentationLibrary": {
+		"Name": "orchestrator",
+		"Version": "",
+		"SchemaURL": "",
+		"Attributes": null
+	}
+}
+
+Finished pipeline event processing demo successfully.
+[watermill] 2026/11/14 05:17:42.575497 router.go:550: 	level=INFO  msg="Closing router" 
+[watermill] 2026/11/14 05:17:42.575586 router.go:461: 	level=INFO  msg="Subscriber stopped" subscriber_name=pipeline_trigger_handler topic=pipeline.events 
+[watermill] 2026/11/14 05:17:42.575618 router.go:393: 	level=INFO  msg="Waiting for messages" timeout=30s 
+[watermill] 2026/11/14 05:17:42.575778 router.go:561: 	level=INFO  msg="Router closed" 
+[watermill] 2026/11/14 05:17:42.575841 router.go:399: 	level=INFO  msg="All messages processed" 
+[watermill] 2026/11/14 05:17:42.575884 pubsub.go:306: 	level=INFO  msg="Pub/Sub closed" pubsub_uuid=SpExj2QcX5bufhnGLYNsVf 
