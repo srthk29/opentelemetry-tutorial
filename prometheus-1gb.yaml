@@ -1,0 +1,11 @@
+# Prometheus configuration optimized for a shared 1 GB RAM host
+# - 30s scrape/evaluation intervals (down from 5s) to cut TSDB memory & CPU churn
+# - Pair with flags: --storage.tsdb.retention.time=3d --storage.tsdb.retention.size=256MB
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: "jaeger"
+    static_configs:
+      - targets: ["127.0.0.1:8889"]

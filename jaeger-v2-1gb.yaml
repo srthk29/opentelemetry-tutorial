@@ -1,0 +1,147 @@
+# ==============================================================================
+# Jaeger v2 Production Configuration (1 GB RAM / Low-Memory Profile)
+# Tuned for:
+# - Shared 1 GB RAM Linux host (Jaeger + Prometheus + Grafana + Feed Crons)
+# - ~10-12 spans/metrics per second
+# - Trace search (:16686) + Prometheus/Grafana scraping (:8889)
+#
+# Recommended runtime environment variables (systemd / Docker):
+#   GOMEMLIMIT=180MiB
+#   GOGC=50
+# Recommended systemd/cgroup cap:
+#   MemoryHigh=200M  MemoryMax=240M
+# ==============================================================================
+
+service:
+  extensions:
+    - jaeger_storage
+    - jaeger_query
+    - healthcheckv2
+
+  pipelines:
+    # Traces pipeline: passes spans to Badger disk storage and SpanMetrics generator
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [jaeger_storage_exporter, spanmetrics]
+
+    # Metrics pipeline: aggregates direct OTLP application metrics AND span-derived RED metrics
+    metrics:
+      receivers: [otlp, spanmetrics]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]
+
+  # ----------------------------------------------------------------------------
+  # Telemetry: Structured JSON logging & lightweight internal operational metrics
+  # ----------------------------------------------------------------------------
+  telemetry:
+    logs:
+      level: "${env:JAEGER_LOG_LEVEL:-info}"
+      encoding: json
+
+    metrics:
+      level: basic # Reduced from 'normal' to minimize internal metric allocations
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: "${env:JAEGER_TELEMETRY_HOST:-0.0.0.0}"
+                port: 8888
+
+# ------------------------------------------------------------------------------
+# Extensions: Persistent Storage (48h TTL), UI / Query API with TLS, Health Check
+# ------------------------------------------------------------------------------
+extensions:
+  healthcheckv2:
+    use_v2: true
+    http:
+      endpoint: "${env:HEALTHCHECK_ENDPOINT:-0.0.0.0:13133}"
+
+  # Persistent on-disk storage using Badger with 48h TTL to bound index & compaction RAM
+  jaeger_storage:
+    backends:
+      prod_badger:
+        badger:
+          ephemeral: false
+          directories:
+            keys: "${env:BADGER_KEYS_DIR:-/var/lib/jaeger/badger/keys}"
+            values: "${env:BADGER_VALUES_DIR:-/var/lib/jaeger/badger/values}"
+          ttl:
+            spans: "${env:BADGER_TTL_SPANS:-48h}"
+
+    # Metric backend for the Jaeger Web UI "Monitor" Tab (RED metrics)
+    metric_backends:
+      prom_backend:
+        prometheus:
+          endpoint: "${env:PROMETHEUS_ENDPOINT:-http://prometheus:9090}"
+          normalize_calls: true
+          normalize_duration: true
+
+  # Jaeger Web UI & Query API (secured with TLS and base_path)
+  jaeger_query:
+    base_path: "${env:JAEGER_BASE_PATH:-/jaeger}"
+    storage:
+      traces: prod_badger
+      metrics: prom_backend
+    http:
+      endpoint: "${env:JAEGER_QUERY_HTTP_ENDPOINT:-0.0.0.0:16686}"
+      tls:
+        cert_file: "${env:JAEGER_QUERY_TLS_CERT:-/etc/jaeger/certs/server.crt}"
+        key_file: "${env:JAEGER_QUERY_TLS_KEY:-/etc/jaeger/certs/server.key}"
+        min_version: "1.2"
+        reload_interval: 1h
+    grpc:
+      endpoint: "${env:JAEGER_QUERY_GRPC_ENDPOINT:-0.0.0.0:16685}"
+
+# ------------------------------------------------------------------------------
+# Receivers: gRPC only (:4317) with TLS and tight payload size protection
+# ------------------------------------------------------------------------------
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: "${env:OTLP_GRPC_ENDPOINT:-0.0.0.0:4317}"
+        max_recv_msg_size_mib: 2 # Prevents single oversized batch from spiking Go heap
+        tls:
+          cert_file: "${env:JAEGER_TLS_CERT_FILE:-/etc/jaeger/certs/server.crt}"
+          key_file: "${env:JAEGER_TLS_KEY_FILE:-/etc/jaeger/certs/server.key}"
+          min_version: "1.2"
+          reload_interval: 1h
+          # client_ca_file: "${env:JAEGER_TLS_CLIENT_CA:-}" # Uncomment for mTLS
+
+# ------------------------------------------------------------------------------
+# Processors: Strict MiB memory cap & small batches for ~10-12 spans/sec
+# ------------------------------------------------------------------------------
+processors:
+  memory_limiter:
+    check_interval: 2s
+    limit_mib: 160
+    spike_limit_mib: 40
+
+  batch:
+    timeout: 2s
+    send_batch_size: 256
+    send_batch_max_size: 512
+
+# ------------------------------------------------------------------------------
+# Connectors: SpanMetrics with trimmed histogram buckets to halve series cardinality
+# ------------------------------------------------------------------------------
+connectors:
+  spanmetrics:
+    histogram:
+      explicit:
+        buckets: [10ms, 50ms, 250ms, 1s, 2.5s, 10s]
+    dimensions:
+      - name: http.status_code
+      - name: rpc.grpc.status_code
+
+# ------------------------------------------------------------------------------
+# Exporters: Storage writing & Prometheus scrape endpoint
+# ------------------------------------------------------------------------------
+exporters:
+  jaeger_storage_exporter:
+    trace_storage: prod_badger
+
+  # Scrape endpoint for Prometheus to collect SpanMetrics & App metrics (:8889/metrics)
+  prometheus:
+    endpoint: "${env:PROMETHEUS_SCRAPE_ENDPOINT:-0.0.0.0:8889}"
