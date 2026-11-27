@@ -1,0 +1,51 @@
+# Sample systemd unit file for Jaeger v2 on a shared 1 GB RAM Linux server
+# Install:
+#   sudo cp jaeger.service.example /etc/systemd/system/jaeger.service
+#   sudo cp jaeger-v2-1gb.yaml /etc/jaeger/jaeger-v2-1gb.yaml
+#   sudo systemctl daemon-reload && sudo systemctl enable --now jaeger
+
+[Unit]
+Description=Jaeger v2 Distributed Tracing Backend (1 GB RAM Profile)
+Documentation=https://www.jaegertracing.io/docs/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jaeger
+Group=jaeger
+
+# Optional env overrides (TLS paths, BADGER_TTL_SPANS, PROMETHEUS_ENDPOINT, etc.)
+EnvironmentFile=-/etc/jaeger/jaeger.env
+
+# Go runtime memory tuning: triggers GC near ~180 MiB instead of 2x heap spikes
+Environment="GOMEMLIMIT=180MiB"
+Environment="GOGC=50"
+
+ExecStart=/usr/local/bin/jaeger --config=/etc/jaeger/jaeger-v2-1gb.yaml
+
+# Cgroup memory limits: soft-throttles at 200M, hard-caps at 240M
+MemoryAccounting=true
+MemoryHigh=200M
+MemoryMax=240M
+
+# Badger storage requires a higher file descriptor limit for SSTables & value logs
+LimitNOFILE=65536
+
+# Auto-restart on failure or cgroup OOM
+Restart=on-failure
+RestartSec=5s
+
+# Minimal filesystem/privilege hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/jaeger/badger
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=jaeger
+
+[Install]
+WantedBy=multi-user.target
